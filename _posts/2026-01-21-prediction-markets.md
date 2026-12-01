@@ -28,11 +28,11 @@ While this seems an attractive market to make, the infrastructure offered by Lim
 
 ## AMMs
 
-Anyway, the mechanism on which Ethereum and XRP are traded is more interesting. Limitless uses a constant product automated market maker (AMM). This means that token reserves follow the equation $$x 	imes y = k$$, where $$x$$ and $$y$$ are the reserves for yes and no contracts respectively, and $$k$$ is some constant. Also, since the prices of yes and no contracts must add up to 1, we have $$p_x + p_y = 1$$.
+Anyway, the mechanism on which Ethereum and XRP are traded is more interesting. Limitless uses a constant product automated market maker (AMM). This means that token reserves follow the equation $$x × y = k$$, where $$x$$ and $$y$$ are the reserves for yes and no contracts respectively, and $$k$$ is some constant. Also, since the prices of yes and no contracts must add up to 1, we have $$p_x + p_y = 1$$.
 
 On Limitless, $$k = 2500$$. At the start, there are 50 yes and 50 no shares. Some liquidity provider (presumably the exchange) has put up $50, and in return, will receive a cut of trading fees on this market. Currently, fees are 0.1%, as most of the cost incurred will be in slippage. Suppose we wish to buy $5 of yes tokens, ignoring fees. The AMM will take our $5, and mint 5 yes and 5 no tokens. We only want exposure to the yes tokens, so we'll swap the remaining no tokens for more yes tokens.
 
-As $$x 	imes y = 2500$$, and we know that $$y = 50 + 5 = 55$$, $$x$$ must be about $$45.45$$. So, we receive $$50 - 45.45 = 4.55$$ further yes tokens, bringing our share up to 9.55 tokens, having paid an average of 52.3 cents per token.
+As $$x × y = 2500$$, and we know that $$y = 50 + 5 = 55$$, $$x$$ must be about $$45.45$$. So, we receive $$50 - 45.45 = 4.55$$ further yes tokens, bringing our share up to 9.55 tokens, having paid an average of 52.3 cents per token.
 
 Even trading $5 has resulted in 4.6% slippage. The disadvantage of trading this is obvious – we will need a considerable amount of edge to perform a trade of reasonable size. However, any time a price-insensitive trader trades with reasonable size, or the underlying ticks up or down, we should get an opportunity to knock the price back to its fair value.
 
