@@ -6,6 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="yHOXKAHiEL_X8o1hVACABFqOj3ksI-e6DcmdieslTc8" />
     {% seo %}
+    <!-- Tracked links: read ?r=<code>, then strip it from the URL immediately -->
+    <script>
+        (function () {
+            try {
+                var params = new URLSearchParams(location.search);
+                var r = params.get('r');
+                if (!r) return;
+                window.trackedRef = r;
+                window.goatcounter = { no_onload: true }; // counted manually below with the code
+                params.delete('r');
+                var q = params.toString();
+                history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+            } catch (e) { }
+        })();
+    </script>
     <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
     {% if page.math %}
     <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
@@ -24,9 +39,11 @@
             t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
             y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
         })(window, document, "clarity", "script", "v6xs5tnbj5");
+        if (window.trackedRef) clarity("set", "r", window.trackedRef);
     </script>
     <!-- GoatCounter -->
-    <script data-goatcounter="https://jamiedarcy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+    <script data-goatcounter="https://jamiedarcy.goatcounter.com/count" async src="//gc.zgo.at/count.js"
+        onload="if (window.trackedRef) goatcounter.count({ path: location.pathname, referrer: 'r=' + window.trackedRef })"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('a').forEach(function (link) {
