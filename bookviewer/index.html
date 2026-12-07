@@ -1,188 +1,37 @@
 <!doctype html>
 <!-- bookviewer-public-share -->
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://o11.taile5695f.ts.net https://raw.githubusercontent.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>Bookviewer +EV board</title>
-<style>
-body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #8884}
-h1{font-size:16px;margin:0 8px 0 0}
-#status{color:GrayText;font-size:13px}
-#status.live::before{content:"\25CF ";color:#1a9c4a}
-#status.old::before{content:"\25CF ";color:#c98a00}
-main{padding:0 16px 24px;overflow-x:auto}
-table{border-collapse:collapse;width:100%;margin-top:8px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #8882;white-space:nowrap}
-th{font-weight:600;font-size:12px;color:GrayText;position:sticky;top:0;background:Canvas}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-td.ev{font-weight:600;color:#1a9c4a}
-td.out{white-space:normal;min-width:180px}
-.lg{font-size:11px;text-transform:uppercase;color:GrayText}
-select{font:inherit}
-#empty{padding:24px 0;color:GrayText}
-tbody#rows tr{cursor:pointer}
-tbody#rows tr:hover{background:#8881}
-dialog{max-width:min(760px,96vw);width:100%;border:1px solid #8886;border-radius:8px;padding:16px;background:Canvas;color:CanvasText}
-dialog::backdrop{background:#0006}
-dialog h2{font-size:15px;margin:0 0 2px}
-dialog .sub{color:GrayText;font-size:12px;margin-bottom:8px}
-dialog h3{font-size:13px;margin:16px 0 0}
-dialog td.best{font-weight:700}
-dialog td.pos{color:#1a9c4a;font-weight:700}
-dialog th.pick,dialog td.pick{background:#1a9c4a14}
-dialog .x{float:right;font:inherit;background:none;border:1px solid #8886;border-radius:4px;cursor:pointer;color:inherit}
-.dim{color:GrayText;font-size:12px}
-</style></head>
+<html lang="en" data-paged="1">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bookviewer · Sports</title><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self' https://o11.taile5695f.ts.net https://raw.githubusercontent.com; base-uri 'none'"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="pages.css"></head>
 <body>
-<header>
-  <h1>+EV board</h1>
-  <select id="league"><option value="">All leagues</option></select>
-  <span id="status">Loading&hellip;</span>
+<header class="appbar">
+<a class="brand" href="" aria-label="Bookviewer home"><span class="brand-mark">b.</span>bookviewer</a>
+<nav aria-label="Workspace"><button data-view="ev" class="active" aria-current="page">+EV</button><button data-view="parlays">Parlays</button><button data-view="markets">Odds screen</button><button data-view="calendar">Calendar</button><button data-view="archive">Archive & backtest</button><button data-view="manual">Manual backtest</button><button data-view="mockbets">Mock bets</button><button data-view="betlog">Bet log</button><button data-view="history">Session history</button><button data-view="health">Health</button><button data-view="mappings">Mappings</button></nav>
+<label class="odds-format">Odds <select id="odds-format" aria-label="Odds format"><option value="percentage">Percentage</option><option value="decimal">Decimal</option><option value="american">American</option></select></label>
+<details id="sleep" class="sleep-menu"><summary id="sleep-label" title="Sleep: for a while, collect only the games of open bets (bet log + mock bets) so their closing lines (CLV) keep updating, and nothing else. Saves memory; the board comes back on its own.">Sleep</summary><div class="sleep-pop"><p class="muted">Collect only open bets' games (for CLV) until:</p><div class="sleep-row"><input id="sleep-until" type="time" aria-label="Sleep until (local time)"><button id="sleep-go" type="button">Sleep</button></div><button id="sleep-wake" type="button" hidden>Wake now</button><p id="sleep-note" class="muted" role="status"></p></div></details>
+<button id="theme" class="icon-button" aria-label="Switch color theme" title="Switch light / dark theme">◐</button>
 </header>
 <main>
-  <table><thead><tr>
-    <th>Start</th><th>Match</th><th>Bet</th><th>Book</th>
-    <th class="n">Odds</th><th class="n">Fair</th><th class="n">EV</th>
-  </tr></thead><tbody id="rows"></tbody></table>
-  <div id="empty" hidden>No +EV bets right now.</div>
+<section class="toolbar" aria-label="Board controls">
+<div class="league-tabs" role="group" aria-label="League"><button data-sport="" class="active" aria-pressed="true">All leagues</button><button data-sport="nba" aria-pressed="false">NBA</button><button data-sport="nfl" aria-pressed="false">NFL</button><button data-sport="ncaab" aria-pressed="false">NCAAB</button><button data-sport="epl" aria-pressed="false">EPL</button><button data-sport="ucl" aria-pressed="false">Champions League</button><button data-sport="laliga" aria-pressed="false">La Liga</button><button data-sport="tennis" aria-pressed="false">Tennis</button><button data-sport="ncaaf" aria-pressed="false">NCAAF</button></div>
+<span class="toolbar-spacer"></span><span id="status" role="status">Connecting…</span><button id="pause" aria-pressed="false" title="Pause board updates to inspect prices">Pause updates</button>
+</section>
+<section class="filters" aria-label="Filters">
+<label><span class="sr-only">Search matches, markets or players</span><input id="search" type="search" placeholder="Search matches, markets, players…" autocomplete="off"></label>
+<label>Market <select id="market"><option value="">All markets</option><option value="match_winner">Moneyline</option><option value="line">Spreads / lines</option><option value="total">Totals</option><option value="player">Player props</option></select></label>
+<label>Book <select id="book"><option value="">All books</option></select></label>
+<label id="ev-filter">Min EV <input id="min-ev" type="number" value="0" step="0.5" min="0">%</label><label id="ev-conf-filter" title="Confidence 0-100: fair sources agreeing, a reference crossing the price, a sharp anchor, source count, depth. Hover a row's Conf for its breakdown.">Min conf <input id="min-conf" type="number" value="0" step="5" min="0" max="100"></label><label id="ev-side-filter">Side <select id="ev-side"><option value="">Overs &amp; unders</option><option value="over">Overs only</option><option value="under">Unders only</option></select></label><label id="ev-window-filter">Starts within <select id="ev-window"><option value="24">24 h</option><option value="12">12 h</option><option value="6">6 h</option><option value="4">4 h</option><option value="2">2 h</option><option value="1">1 h</option><option value="0.5">30 min</option></select></label><label id="ev-game-filter">Game <select id="ev-game"><option value="">All games</option></select></label><label id="ev-power-filter" title="NCAAB / NCAAF: only games with a power-conference team (ACC, Big Ten, Big 12, SEC; Big East in basketball; Notre Dame in football) are fetched at all. Both teams = power v power only. Other leagues are not affected.">College <select id="ev-power"><option value="">Power conf (either team)</option><option value="both">Power conf (both teams)</option></select></label>
+<span id="odds-range-filter" title="Quoted probability = 100 ÷ decimal odds, before fees. Inclusive bounds."><label><input id="odds-range" type="checkbox" checked>Quoted probability</label><label><span class="sr-only">Minimum quoted probability (%)</span><input id="odds-range-min" type="number" min="0" max="100" step="any" value="35" required aria-label="Minimum quoted probability (%)">%</label><span>–</span><label><span class="sr-only">Maximum quoted probability (%)</span><input id="odds-range-max" type="number" min="0" max="100" step="any" value="65" required aria-label="Maximum quoted probability (%)">%</label><label><input id="odds-range-exempt" type="checkbox" checked>Exempt moneylines / 1x2</label></span>
+
+<button id="reset" class="text-button">Reset</button>
+</section>
+<section class="board-heading"><h1 id="view-title">Positive expected value</h1><span id="count"></span><select id="fixture" aria-label="Match · soonest first" hidden></select><span class="toolbar-spacer"></span><span id="board-note">After fees · ½ Kelly on $1,000</span></section>
+<div id="content"><p class="empty">Loading the board…</p></div>
+<div id="board-pager" class="pager"><span id="updated" role="status">Waiting for the first snapshot</span><span class="toolbar-spacer"></span><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+<section id="archive-panel" hidden></section>
+<section id="manual-panel" hidden></section>
+<section id="mappings-panel" hidden></section>
+<section id="betlog-panel" hidden></section>
 </main>
-<dialog id="insp"><button class="x" id="close">Close</button><div id="ibody"></div></dialog>
-<script>
-"use strict";
-// Live from the gateway when this network can reach it; otherwise the
-// snapshot the gateway pushes to GitHub every minute (office networks
-// block the ts.net address but not GitHub).
-const BASE = "https://o11.taile5695f.ts.net";
-const LIVE = BASE + "/api/ev?min_ev=0";
-const SNAPSHOT = "https://raw.githubusercontent.com/jamiedarcy06/jamiedarcy06.github.io/bookviewer-data/ev.json";
-const INSPECT = SNAPSHOT.replace(/[^/]+$/, "inspect.json");
-const BOOKS = {sportsbet:"Sportsbet",ladbrokes:"Ladbrokes",tab:"TAB",tabtouch:"TABtouch",pointsbet:"PointsBet",
-  unibet:"Unibet",betfair:"Betfair",polymarket:"Polymarket",betr:"Betr",neds:"Neds",palmerbet:"PalmerBet",
-  betright:"BetRight",fourcasters:"4casters",kalshi:"Kalshi",novig:"Novig",pinnacle:"Pinnacle",
-  polymarket_us:"Poly US",unabated:"Unabated",fourcodds:"4codds",bestbook:"BestBook",prophetx:"ProphetX",picktheodds:"PickTheOdds"};
-let data = null, liveOK = null;
-
-async function get(url, ms) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try {
-    const r = await fetch(url, {signal: c.signal, cache: "no-store", referrerPolicy: "no-referrer"});
-    if (!r.ok) throw new Error(r.status);
-    return await r.json();
-  } finally { clearTimeout(t); }
-}
-
-async function load() {
-  if (liveOK !== false) {
-    try { data = await get(LIVE, 6000); liveOK = true; return render(true); }
-    catch (e) { liveOK = false; }
-  }
-  try { data = await get(SNAPSHOT + "?t=" + Math.floor(Date.now() / 60000), 15000); render(false); }
-  catch (e) { if (!data) setStatus("Couldn't load the board. Retrying…", "old"); }
-}
-
-function setStatus(text, cls) { const s = document.getElementById("status"); s.textContent = text; s.className = cls; }
-function cell(tr, text, cls) { const td = tr.insertCell(); td.textContent = text; if (cls) td.className = cls; return td; }
-function pretty(market) { return market.replace(/^(nba|nfl|ncaab|ncaaf|epl|ucl|laliga|tennis)_/, "").replace(/^player_/, "").replace(/_/g, " "); }
-function when(iso) {
-  const d = new Date(iso), today = new Date().toDateString() === d.toDateString();
-  return d.toLocaleString([], today ? {hour: "numeric", minute: "2-digit"} : {weekday: "short", hour: "numeric", minute: "2-digit"});
-}
-
-function render(live) {
-  const rows = (data.rows || []).filter(r => r.ev > 0 && new Date(r.start) > Date.now());
-  const sel = document.getElementById("league"), keep = sel.value;
-  const leagues = [...new Set(rows.map(r => r.sport))].sort();
-  sel.length = 1;
-  for (const l of leagues) sel.add(new Option(l.toUpperCase(), l));
-  sel.value = leagues.includes(keep) ? keep : "";
-  const shown = rows.filter(r => !sel.value || r.sport === sel.value).sort((a, b) => b.ev - a.ev);
-  const body = document.getElementById("rows");
-  body.replaceChildren();
-  for (const r of shown) {
-    const tr = body.insertRow();
-    tr.onclick = () => inspect(r);
-    cell(tr, when(r.start));
-    const m = cell(tr, r.match + " "); const s = document.createElement("span"); s.className = "lg"; s.textContent = r.sport; m.append(s);
-    cell(tr, pretty(r.market) + ": " + r.outcome, "out");
-    cell(tr, BOOKS[r.venue] || r.venue);
-    cell(tr, r.net.toFixed(2), "n");
-    cell(tr, r.fair > 0 ? (1 / r.fair).toFixed(2) : "", "n");
-    cell(tr, "+" + (r.ev * 100).toFixed(1) + "%", "n ev");
-  }
-  document.getElementById("empty").hidden = shown.length > 0;
-  const age = Math.round((Date.now() - new Date(data.at)) / 60000);
-  if (live) setStatus("Live · updates every 15s", "live");
-  else setStatus("Snapshot " + (age <= 0 ? "just now" : age + " min ago") + " · updates every minute", "old");
-}
-
-// ---- market inspector: every book's price per outcome, the fair and its sources
-const bookName = v => BOOKS[v] || v;
-function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
-function row(cells) { const tr = el("tr"); for (const [t, c] of cells) tr.append(el("td", t, c)); return tr; }
-
-async function inspect(r) {
-  const dlg = document.getElementById("insp"), out = document.getElementById("ibody");
-  out.replaceChildren(el("div", "Loading…", "dim"));
-  if (!dlg.open) dlg.showModal();
-  let m = null, live = false;
-  if (liveOK) { try { m = await get(BASE + "/api/slim/" + r.market_id, 8000); live = true; } catch (e) {} }
-  if (!m) { try { m = (await get(INSPECT + "?t=" + Math.floor(Date.now() / 60000), 15000))[r.market_id]; } catch (e) {} }
-  if (!m) { out.replaceChildren(el("div", "This market's details aren't available right now.", "dim")); return; }
-  showMarket(m, r, live);
-}
-
-function showMarket(m, r, live) {
-  const out = document.getElementById("ibody"), n = m.outcomes.length;
-  const pick = m.outcomes.indexOf(r.outcome);
-  const evAt = new Map(m.ev.map(o => [o.venue + "|" + o.side, o]));
-  out.replaceChildren(el("h2", m.match), el("div", pretty(m.market) + (m.line != null ? " " + m.line : "") + " · " + when(m.start) +
-    " · " + (live ? "live" : "snapshot"), "sub"));
-  const t = el("table"), head = el("tr");
-  head.append(el("th", "Book"));
-  m.outcomes.forEach((o, i) => head.append(el("th", o, "n" + (i === pick ? " pick" : ""))));
-  t.append(el("thead")); t.tHead.append(head);
-  const tb = el("tbody"); t.append(tb);
-  const fair = el("tr"); fair.append(el("td", "Fair" + (m.confident ? "" : " (low confidence)"), "dim"));
-  m.fair.forEach((p, i) => fair.append(el("td", p > 0 ? (1 / p).toFixed(2) + "  (" + (p * 100).toFixed(1) + "%)" : "", "n" + (i === pick ? " pick" : ""))));
-  tb.append(fair);
-  const best = m.outcomes.map((_, i) => Math.max(...m.books.map(b => b.odds[i] || 0)));
-  for (const b of m.books) {
-    const tr = el("tr");
-    tr.append(el("td", bookName(b.venue) + (b.via ? " (" + b.via + ")" : "")));
-    for (let i = 0; i < n; i++) {
-      const o = b.odds[i], e = evAt.get(b.venue + "|" + i);
-      let txt = o ? o.toFixed(2) : "";
-      if (e) txt += "  +" + (e.ev * 100).toFixed(1) + "%";
-      if (o && b.depth[i]) txt += "  $" + Math.round(b.depth[i]).toLocaleString();
-      const cls = ["n"]; if (e) cls.push("pos"); else if (o && o === best[i]) cls.push("best"); if (i === pick) cls.push("pick");
-      tr.append(el("td", txt, cls.join(" ")));
-    }
-    tb.append(tr);
-  }
-  out.append(t, el("div", "Green = +EV (after fees). $ = stake available at that price.", "dim"));
-  if (m.sources.length) {
-    out.append(el("h3", "Fair value sources"));
-    const st = el("table"), sh = el("tr");
-    sh.append(el("th", "Source"), el("th", "Weight", "n"));
-    m.outcomes.forEach(o => sh.append(el("th", o, "n")));
-    st.append(sh);
-    const total = m.sources.reduce((a, s) => a + (s.weight[0] || 0), 0) || 1;
-    for (const s of m.sources) {
-      st.append(row([[bookName(s.venue) + (s.via ? " (" + s.via + ")" : ""), ""], [Math.round(100 * (s.weight[0] || 0) / total) + "%", "n"],
-        ...s.mid.map(p => [(p * 100).toFixed(1) + "%", "n"])]));
-    }
-    out.append(st);
-  }
-}
-
-document.getElementById("close").onclick = () => document.getElementById("insp").close();
-document.getElementById("insp").addEventListener("click", e => { if (e.target.id === "insp") e.target.close(); });
-
-document.getElementById("league").addEventListener("change", () => data && render(liveOK));
-load();
-setInterval(() => { if (!document.hidden) load(); }, 15000);
-setInterval(() => { liveOK = null; }, 300000); // re-try live every 5 min
-</script>
+<dialog id="detail" aria-label="Market inspector"><div class="dialog-bar"><span>MARKET INSPECTOR</span><button id="close" aria-label="Close market inspector">Close ×</button></div><div id="detail-content"></div></dialog>
+<script src="shim.js"></script><script src="odds-display.js"></script><script src="archive-model.js"></script><script src="archive.js"></script><script src="manual-market-cache.js"></script><script src="manual.js"></script><script src="mappings.js"></script><script src="odds-model.js"></script><script src="order-book.js"></script><script src="manual-review.js"></script><script src="book-icons.js"></script><script src="betlog-fairs.js"></script><script src="betlog.js"></script><script src="calendar.js"></script><script src="bet-slip.js"></script><script src="parlays.js"></script><script src="app.js"></script><script src="sleep.js"></script>
 </body></html>
