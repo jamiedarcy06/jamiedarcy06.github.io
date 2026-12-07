@@ -22,6 +22,18 @@ td.out{white-space:normal;min-width:180px}
 .lg{font-size:11px;text-transform:uppercase;color:GrayText}
 select{font:inherit}
 #empty{padding:24px 0;color:GrayText}
+tbody#rows tr{cursor:pointer}
+tbody#rows tr:hover{background:#8881}
+dialog{max-width:min(760px,96vw);width:100%;border:1px solid #8886;border-radius:8px;padding:16px;background:Canvas;color:CanvasText}
+dialog::backdrop{background:#0006}
+dialog h2{font-size:15px;margin:0 0 2px}
+dialog .sub{color:GrayText;font-size:12px;margin-bottom:8px}
+dialog h3{font-size:13px;margin:16px 0 0}
+dialog td.best{font-weight:700}
+dialog td.pos{color:#1a9c4a;font-weight:700}
+dialog th.pick,dialog td.pick{background:#1a9c4a14}
+dialog .x{float:right;font:inherit;background:none;border:1px solid #8886;border-radius:4px;cursor:pointer;color:inherit}
+.dim{color:GrayText;font-size:12px}
 </style></head>
 <body>
 <header>
@@ -36,16 +48,20 @@ select{font:inherit}
   </tr></thead><tbody id="rows"></tbody></table>
   <div id="empty" hidden>No +EV bets right now.</div>
 </main>
+<dialog id="insp"><button class="x" id="close">Close</button><div id="ibody"></div></dialog>
 <script>
 "use strict";
 // Live from the gateway when this network can reach it; otherwise the
 // snapshot the gateway pushes to GitHub every minute (office networks
 // block the ts.net address but not GitHub).
-const LIVE = "https://o11.taile5695f.ts.net/api/ev?min_ev=0";
+const BASE = "https://o11.taile5695f.ts.net";
+const LIVE = BASE + "/api/ev?min_ev=0";
 const SNAPSHOT = "https://raw.githubusercontent.com/jamiedarcy06/jamiedarcy06.github.io/bookviewer-data/ev.json";
+const INSPECT = SNAPSHOT.replace(/[^/]+$/, "inspect.json");
 const BOOKS = {sportsbet:"Sportsbet",ladbrokes:"Ladbrokes",tab:"TAB",tabtouch:"TABtouch",pointsbet:"PointsBet",
   unibet:"Unibet",betfair:"Betfair",polymarket:"Polymarket",betr:"Betr",neds:"Neds",palmerbet:"PalmerBet",
-  betright:"BetRight",fourcasters:"4casters",kalshi:"Kalshi",novig:"Novig"};
+  betright:"BetRight",fourcasters:"4casters",kalshi:"Kalshi",novig:"Novig",pinnacle:"Pinnacle",
+  polymarket_us:"Poly US",unabated:"Unabated",fourcodds:"4codds",bestbook:"BestBook",prophetx:"ProphetX",picktheodds:"PickTheOdds"};
 let data = null, liveOK = null;
 
 async function get(url, ms) {
@@ -86,6 +102,7 @@ function render(live) {
   body.replaceChildren();
   for (const r of shown) {
     const tr = body.insertRow();
+    tr.onclick = () => inspect(r);
     cell(tr, when(r.start));
     const m = cell(tr, r.match + " "); const s = document.createElement("span"); s.className = "lg"; s.textContent = r.sport; m.append(s);
     cell(tr, pretty(r.market) + ": " + r.outcome, "out");
@@ -99,6 +116,69 @@ function render(live) {
   if (live) setStatus("Live · updates every 15s", "live");
   else setStatus("Snapshot " + (age <= 0 ? "just now" : age + " min ago") + " · updates every minute", "old");
 }
+
+// ---- market inspector: every book's price per outcome, the fair and its sources
+const bookName = v => BOOKS[v] || v;
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+function row(cells) { const tr = el("tr"); for (const [t, c] of cells) tr.append(el("td", t, c)); return tr; }
+
+async function inspect(r) {
+  const dlg = document.getElementById("insp"), out = document.getElementById("ibody");
+  out.replaceChildren(el("div", "Loading…", "dim"));
+  if (!dlg.open) dlg.showModal();
+  let m = null, live = false;
+  if (liveOK) { try { m = await get(BASE + "/api/slim/" + r.market_id, 8000); live = true; } catch (e) {} }
+  if (!m) { try { m = (await get(INSPECT + "?t=" + Math.floor(Date.now() / 60000), 15000))[r.market_id]; } catch (e) {} }
+  if (!m) { out.replaceChildren(el("div", "This market's details aren't available right now.", "dim")); return; }
+  showMarket(m, r, live);
+}
+
+function showMarket(m, r, live) {
+  const out = document.getElementById("ibody"), n = m.outcomes.length;
+  const pick = m.outcomes.indexOf(r.outcome);
+  const evAt = new Map(m.ev.map(o => [o.venue + "|" + o.side, o]));
+  out.replaceChildren(el("h2", m.match), el("div", pretty(m.market) + (m.line != null ? " " + m.line : "") + " · " + when(m.start) +
+    " · " + (live ? "live" : "snapshot"), "sub"));
+  const t = el("table"), head = el("tr");
+  head.append(el("th", "Book"));
+  m.outcomes.forEach((o, i) => head.append(el("th", o, "n" + (i === pick ? " pick" : ""))));
+  t.append(el("thead")); t.tHead.append(head);
+  const tb = el("tbody"); t.append(tb);
+  const fair = el("tr"); fair.append(el("td", "Fair" + (m.confident ? "" : " (low confidence)"), "dim"));
+  m.fair.forEach((p, i) => fair.append(el("td", p > 0 ? (1 / p).toFixed(2) + "  (" + (p * 100).toFixed(1) + "%)" : "", "n" + (i === pick ? " pick" : ""))));
+  tb.append(fair);
+  const best = m.outcomes.map((_, i) => Math.max(...m.books.map(b => b.odds[i] || 0)));
+  for (const b of m.books) {
+    const tr = el("tr");
+    tr.append(el("td", bookName(b.venue) + (b.via ? " (" + b.via + ")" : "")));
+    for (let i = 0; i < n; i++) {
+      const o = b.odds[i], e = evAt.get(b.venue + "|" + i);
+      let txt = o ? o.toFixed(2) : "";
+      if (e) txt += "  +" + (e.ev * 100).toFixed(1) + "%";
+      if (o && b.depth[i]) txt += "  $" + Math.round(b.depth[i]).toLocaleString();
+      const cls = ["n"]; if (e) cls.push("pos"); else if (o && o === best[i]) cls.push("best"); if (i === pick) cls.push("pick");
+      tr.append(el("td", txt, cls.join(" ")));
+    }
+    tb.append(tr);
+  }
+  out.append(t, el("div", "Green = +EV (after fees). $ = stake available at that price.", "dim"));
+  if (m.sources.length) {
+    out.append(el("h3", "Fair value sources"));
+    const st = el("table"), sh = el("tr");
+    sh.append(el("th", "Source"), el("th", "Weight", "n"));
+    m.outcomes.forEach(o => sh.append(el("th", o, "n")));
+    st.append(sh);
+    const total = m.sources.reduce((a, s) => a + (s.weight[0] || 0), 0) || 1;
+    for (const s of m.sources) {
+      st.append(row([[bookName(s.venue) + (s.via ? " (" + s.via + ")" : ""), ""], [Math.round(100 * (s.weight[0] || 0) / total) + "%", "n"],
+        ...s.mid.map(p => [(p * 100).toFixed(1) + "%", "n"])]));
+    }
+    out.append(st);
+  }
+}
+
+document.getElementById("close").onclick = () => document.getElementById("insp").close();
+document.getElementById("insp").addEventListener("click", e => { if (e.target.id === "insp") e.target.close(); });
 
 document.getElementById("league").addEventListener("change", () => data && render(liveOK));
 load();
