@@ -1,11 +1,11 @@
-// The real board (app.js, unchanged) on GitHub Pages. Its /api/ reads go to
+// The real board (app.js, unchanged: +EV and the odds screen) on GitHub Pages. Its /api/ reads go to
 // the live gateway when this network reaches it, else to the snapshot the
 // gateway pushes to GitHub (office networks block *.ts.net, not GitHub).
 // Written into the Pages copy by scripts/public_share.py (publish_site).
 'use strict';
 (() => {
   const BASE = 'https://o11.taile5695f.ts.net', DATA = 'https://raw.githubusercontent.com/jamiedarcy06/jamiedarcy06.github.io/bookviewer-data/';
-  try { localStorage.setItem('bv-view', 'ev'); } catch {}
+  try { if (!['ev', 'markets'].includes(localStorage.getItem('bv-view'))) localStorage.setItem('bv-view', 'ev'); } catch {}
   const realFetch = window.fetch.bind(window);
   let mode = null, modeAt = 0, probing = null, snapAt = null;
   async function probe() {
@@ -59,6 +59,14 @@
       if (p === '/api/ev') { const d = await snap('ev.json'); snapAt = d.at; badge(); return json(d); }
       if (p === '/api/health') return json(await snap('health.json'));
       if (p === '/api/mockbets') return json([]);
+      if (p === '/api/fixtures') return json(await snap('fixtures.json'));
+      if (p === '/api/markets') {
+        // One match a file (the odds screen is paged); a match that left the
+        // snapshot shows as empty rather than an error.
+        const id = u.searchParams.get('fixture') || '';
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return json([]);
+        try { return json(await snap('odds/' + id + '.json.gz')); } catch { return json([]); }
+      }
       const m = p.match(/^\/api\/market\/([^/]+)$/);
       if (m) {
         const all = await snap('markets.json.gz'), id = decodeURIComponent(m[1]), ex = u.searchParams.get('exclude') || '';
