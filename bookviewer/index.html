@@ -3,9 +3,106 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://o11.taile5695f.ts.net; style-src 'unsafe-inline'; base-uri 'none'">
-<title>Bookviewer +EV board</title><link rel="canonical" href="https://jamiedarcy06.github.io/bookviewer/">
-<style>html,body{margin:0;width:100%;height:100%;overflow:hidden}
-iframe{display:block;width:100%;height:100%;border:0}</style></head>
-<body><iframe src="https://o11.taile5695f.ts.net/" title="Bookviewer live positive expected value board"
-referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="local-network-access; local-network"></iframe></body></html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://o11.taile5695f.ts.net https://raw.githubusercontent.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Bookviewer +EV board</title>
+<style>
+body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #8884}
+h1{font-size:16px;margin:0 8px 0 0}
+#status{color:GrayText;font-size:13px}
+#status.live::before{content:"\25CF ";color:#1a9c4a}
+#status.old::before{content:"\25CF ";color:#c98a00}
+main{padding:0 16px 24px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #8882;white-space:nowrap}
+th{font-weight:600;font-size:12px;color:GrayText;position:sticky;top:0;background:Canvas}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.ev{font-weight:600;color:#1a9c4a}
+td.out{white-space:normal;min-width:180px}
+.lg{font-size:11px;text-transform:uppercase;color:GrayText}
+select{font:inherit}
+#empty{padding:24px 0;color:GrayText}
+</style></head>
+<body>
+<header>
+  <h1>+EV board</h1>
+  <select id="league"><option value="">All leagues</option></select>
+  <span id="status">Loading&hellip;</span>
+</header>
+<main>
+  <table><thead><tr>
+    <th>Start</th><th>Match</th><th>Bet</th><th>Book</th>
+    <th class="n">Odds</th><th class="n">Fair</th><th class="n">EV</th>
+  </tr></thead><tbody id="rows"></tbody></table>
+  <div id="empty" hidden>No +EV bets right now.</div>
+</main>
+<script>
+"use strict";
+// Live from the gateway when this network can reach it; otherwise the
+// snapshot the gateway pushes to GitHub every minute (office networks
+// block the ts.net address but not GitHub).
+const LIVE = "https://o11.taile5695f.ts.net/api/ev?min_ev=0";
+const SNAPSHOT = "https://raw.githubusercontent.com/jamiedarcy06/jamiedarcy06.github.io/bookviewer-data/ev.json";
+const BOOKS = {sportsbet:"Sportsbet",ladbrokes:"Ladbrokes",tab:"TAB",tabtouch:"TABtouch",pointsbet:"PointsBet",
+  unibet:"Unibet",betfair:"Betfair",polymarket:"Polymarket",betr:"Betr",neds:"Neds",palmerbet:"PalmerBet",
+  betright:"BetRight",fourcasters:"4casters",kalshi:"Kalshi",novig:"Novig"};
+let data = null, liveOK = null;
+
+async function get(url, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, {signal: c.signal, cache: "no-store", referrerPolicy: "no-referrer"});
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+async function load() {
+  if (liveOK !== false) {
+    try { data = await get(LIVE, 6000); liveOK = true; return render(true); }
+    catch (e) { liveOK = false; }
+  }
+  try { data = await get(SNAPSHOT + "?t=" + Math.floor(Date.now() / 60000), 15000); render(false); }
+  catch (e) { if (!data) setStatus("Couldn't load the board. Retrying…", "old"); }
+}
+
+function setStatus(text, cls) { const s = document.getElementById("status"); s.textContent = text; s.className = cls; }
+function cell(tr, text, cls) { const td = tr.insertCell(); td.textContent = text; if (cls) td.className = cls; return td; }
+function pretty(market) { return market.replace(/^(nba|nfl|ncaab|ncaaf|epl|ucl|laliga|tennis)_/, "").replace(/^player_/, "").replace(/_/g, " "); }
+function when(iso) {
+  const d = new Date(iso), today = new Date().toDateString() === d.toDateString();
+  return d.toLocaleString([], today ? {hour: "numeric", minute: "2-digit"} : {weekday: "short", hour: "numeric", minute: "2-digit"});
+}
+
+function render(live) {
+  const rows = (data.rows || []).filter(r => r.ev > 0 && new Date(r.start) > Date.now());
+  const sel = document.getElementById("league"), keep = sel.value;
+  const leagues = [...new Set(rows.map(r => r.sport))].sort();
+  sel.length = 1;
+  for (const l of leagues) sel.add(new Option(l.toUpperCase(), l));
+  sel.value = leagues.includes(keep) ? keep : "";
+  const shown = rows.filter(r => !sel.value || r.sport === sel.value).sort((a, b) => b.ev - a.ev);
+  const body = document.getElementById("rows");
+  body.replaceChildren();
+  for (const r of shown) {
+    const tr = body.insertRow();
+    cell(tr, when(r.start));
+    const m = cell(tr, r.match + " "); const s = document.createElement("span"); s.className = "lg"; s.textContent = r.sport; m.append(s);
+    cell(tr, pretty(r.market) + ": " + r.outcome, "out");
+    cell(tr, BOOKS[r.venue] || r.venue);
+    cell(tr, r.net.toFixed(2), "n");
+    cell(tr, r.fair > 0 ? (1 / r.fair).toFixed(2) : "", "n");
+    cell(tr, "+" + (r.ev * 100).toFixed(1) + "%", "n ev");
+  }
+  document.getElementById("empty").hidden = shown.length > 0;
+  const age = Math.round((Date.now() - new Date(data.at)) / 60000);
+  if (live) setStatus("Live · updates every 15s", "live");
+  else setStatus("Snapshot " + (age <= 0 ? "just now" : age + " min ago") + " · updates every minute", "old");
+}
+
+document.getElementById("league").addEventListener("change", () => data && render(liveOK));
+load();
+setInterval(() => { if (!document.hidden) load(); }, 15000);
+setInterval(() => { liveOK = null; }, 300000); // re-try live every 5 min
+</script>
+</body></html>
