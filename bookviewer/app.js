@@ -102,6 +102,7 @@ async function refresh(){
   if(target==='manual'){ManualView.refresh();return}
   if(target==='mappings'){MappingsView.refresh();return}
   if(target==='betlog'){BetLogView.refresh();return}
+  if(target==='sgm'){SGMView.refresh();return}
   let payload;
   if(target==='health')payload=health.sources||[];
   else if(target==='calendar')payload=await get('/api/fixtures',request.signal);
@@ -276,7 +277,7 @@ function patchTable(signature,heads,rows,grid=false){
  for(const tr of existing.values())tr.remove();
 }
 function render(){
- if(!loaded||view==='archive'||view==='manual'||view==='mappings'||view==='betlog')return;
+ if(!loaded||view==='archive'||view==='manual'||view==='mappings'||view==='betlog'||view==='sgm')return;
  if(view==='parlays'){ParlayView.render($('#content'),data,{esc,bookName,pct,money,date,betName,at:loadedAt});text('#count','Different games only');return}
  if(view==='calendar'){
   const result=CalendarView.render(data,{sport,term:$('#search').value,day:calendarDay});
@@ -360,9 +361,9 @@ function switchView(next){
  view=next;loaded=false;data=[];page=0;tableSignature='';bookSignature='';
  delete $('#content')._calendarHTML;
  document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- const archive=view==='archive'||view==='manual'||view==='mappings'||view==='betlog';
+ const archive=view==='archive'||view==='manual'||view==='mappings'||view==='betlog'||view==='sgm';
  $('#fixture').hidden=view!=='markets';text('#prev',view==='markets'?'Previous match':'Previous');text('#next',view==='markets'?'Next match':'Next');
- $('#archive-panel').hidden=view!=='archive';$('#manual-panel').hidden=view!=='manual';$('#mappings-panel').hidden=view!=='mappings';$('#betlog-panel').hidden=view!=='betlog';$('#content').hidden=archive;$('.filters').hidden=archive||view==='health'||view==='parlays';$('.league-tabs').hidden=archive||view==='health'||view==='parlays';
+ $('#archive-panel').hidden=view!=='archive';$('#manual-panel').hidden=view!=='manual';$('#mappings-panel').hidden=view!=='mappings';$('#betlog-panel').hidden=view!=='betlog';$('#sgm-panel').hidden=view!=='sgm';$('#content').hidden=archive;$('.filters').hidden=archive||view==='health'||view==='parlays';$('.league-tabs').hidden=archive||view==='health'||view==='parlays';
  $('#board-pager').hidden=archive;
  $('#prev').hidden=$('#next').hidden=$('#page').hidden=view==='parlays';$('.board-heading').hidden=archive;$('#ev-filter').hidden=view==='markets'||view==='calendar';$('#ev-conf-filter').hidden=$('#ev-side-filter').hidden=view!=='ev'&&view!=='history';
  $('#market').closest('label').hidden=view==='calendar';$('#book').closest('label').hidden=view==='calendar';
@@ -859,5 +860,5 @@ try{document.documentElement.dataset.theme=localStorage.getItem('bv-theme')||'li
 $('#theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('bv-theme',theme)}catch{}};
 $('#odds-format').value=OddsDisplay.get();
 $('#odds-format').onchange=()=>{OddsDisplay.set($('#odds-format').value);render()};
-let initial='ev';try{const saved=localStorage.getItem('bv-view');if(['ev','parlays','markets','calendar','archive','manual','history','health','mappings','mockbets','betlog'].includes(saved))initial=saved}catch{}
+let initial='ev';try{const saved=localStorage.getItem('bv-view');if(['ev','parlays','sgm','markets','calendar','archive','manual','history','health','mappings','mockbets','betlog'].includes(saved))initial=saved}catch{}
 switchView(initial);
